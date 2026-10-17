@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>prupaze</title>
+<meta name="description" content="prupaze — gamer first. Favorite games, anime, movies, series and music.">
+<meta name="theme-color" content="#0c0812">
+<meta property="og:title" content="prupaze">
+<meta property="og:description" content="Gamer first, everything else second. CS2 · Valorant · ARC Raiders">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230c0812'/%3E%3Ctext x='32' y='46' font-family='Arial Black,Arial' font-weight='900' font-size='40' text-anchor='middle' fill='%23a855f7'%3EP%3C/text%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;800;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#0c0812; --fg:#f4f4f4; --acid:#a855f7; --lav:#d8b4fe; --muted:#8f82a6; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font-family:"JetBrains Mono",monospace; overflow-x:hidden; }
+  a { color:inherit; }
+  .hud { position:fixed; inset:0; pointer-events:none; z-index:5; border:1px solid #2a1d3d; margin:12px; }
+  .nav { position:fixed; top:12px; left:12px; right:12px; z-index:6; display:flex; justify-content:space-between; padding:14px 20px; font-size:12px; text-transform:uppercase; mix-blend-mode:difference; }
+  .nav a { text-decoration:none; margin-left:16px; } .nav a:hover { color:var(--acid); }
+  .hero { height:100vh; display:flex; flex-direction:column; justify-content:center; overflow:hidden; position:relative; }
+  .row { display:flex; white-space:nowrap; font-family:"Unbounded"; font-weight:900; text-transform:uppercase; font-size:clamp(70px,16vw,240px); line-height:.95; }
+  .row span { padding-right:.3em; animation:kay 18s linear infinite; }
+  @keyframes kay { to { transform:translateX(-100%); } }
+  /* arka plan klibi: 16:9 videoyu ekranı kaplayacak şekilde büyütür */
+  .bgvid { position:absolute; inset:0; overflow:hidden; pointer-events:none; z-index:0; opacity:0; transition:opacity 1.2s; }
+  .bgvid.on { opacity:1; }
+  .bgvid iframe, .bgvid #yt { position:absolute; top:50%; left:50%; width:max(100vw, 177.78vh); height:max(56.25vw, 100vh); transform:translate(-50%,-50%) scale(1.15); border:0; }
+  .bgvid::after { content:""; position:absolute; inset:0; background:linear-gradient(180deg, rgba(12,8,18,.55), rgba(40,12,70,.45) 50%, rgba(12,8,18,.9)); }
+  .hero .row { position:relative; z-index:1; }
+  #giris { position:fixed; inset:0; z-index:50; background:radial-gradient(circle at center, #2a1145 0%, var(--bg) 70%); display:grid; place-items:center; text-align:center; transition:opacity .7s, visibility .7s; }
+  #giris.kapali { opacity:0; visibility:hidden; }
+  #giris > div:first-child { position:relative; z-index:2; }
+  /* giriş arka planı: kayan mor ızgara + süzülen ışık küreleri + tarama çizgisi (sonsuz döngü) */
+  .fx { position:absolute; inset:0; overflow:hidden; z-index:1; pointer-events:none; }
+  .orb { position:absolute; width:46vmax; height:46vmax; border-radius:50%; filter:blur(70px); opacity:.55; mix-blend-mode:screen; }
+  .o1 { background:#7c3aed; left:-12vmax; top:-14vmax; animation:sur1 14s ease-in-out infinite alternate; }
+  .o2 { background:#c026d3; right:-16vmax; top:10vmax; animation:sur2 18s ease-in-out infinite alternate; }
+  .o3 { background:#4f46e5; left:20vmax; bottom:-22vmax; animation:sur3 16s ease-in-out infinite alternate; }
+  @keyframes sur1 { to { transform:translate(30vw,22vh) scale(1.2); } }
+  @keyframes sur2 { to { transform:translate(-34vw,-12vh) scale(.85); } }
+  @keyframes sur3 { to { transform:translate(-18vw,-30vh) scale(1.15); } }
+  .grid3d { position:absolute; left:-50%; right:-50%; bottom:-10%; height:60%; transform:perspective(320px) rotateX(62deg); transform-origin:bottom;
+    background-image:linear-gradient(rgba(168,85,247,.55) 1px, transparent 1px), linear-gradient(90deg, rgba(168,85,247,.55) 1px, transparent 1px);
+    background-size:60px 60px; animation:izgara 1.6s linear infinite;
+    -webkit-mask:linear-gradient(to top, #000 10%, transparent 85%); mask:linear-gradient(to top, #000 10%, transparent 85%); }
+  @keyframes izgara { to { background-position:0 60px, 0 60px; } }
+  .scan { position:absolute; left:0; right:0; height:120px; top:-120px; background:linear-gradient(transparent, rgba(216,180,254,.12), transparent); animation:tara 5s linear infinite; }
+  @keyframes tara { to { top:100%; } }
+  @media (prefers-reduced-motion: reduce) { .fx * { animation:none !important; } }
+  #giris h1 { font-family:"Unbounded"; font-weight:900; font-size:clamp(40px,10vw,120px); margin:0 0 32px; letter-spacing:-.03em; text-transform:uppercase; }
+  #giris button { font-family:"Unbounded"; font-weight:800; font-size:clamp(16px,2.4vw,22px); letter-spacing:.1em; color:#fff; background:var(--acid); border:0; padding:20px 44px; cursor:pointer; box-shadow:0 0 0 0 rgba(168,85,247,.7); animation:nabiz 1.8s infinite; transition:transform .2s; }
+  #giris button:hover { transform:scale(1.05); }
+  #giris p { color:var(--muted); font-size:12px; margin-top:22px; }
+  @keyframes nabiz { 70% { box-shadow:0 0 0 22px rgba(168,85,247,0); } 100% { box-shadow:0 0 0 0 rgba(168,85,247,0); } }
+  /* ses kontrolü: normalde küçük soluk ikon; üzerine gelince/tıklanınca bar açılır */
+  #ses { position:fixed; right:28px; bottom:28px; z-index:7; display:none; align-items:center; gap:0; height:40px; padding:0 11px; font-size:12px;
+    background:rgba(12,8,18,.8); border:1px solid #4b3470; border-radius:20px; backdrop-filter:blur(6px); opacity:.45;
+    transition:opacity .25s, box-shadow .25s, border-color .25s, gap .3s; }
+  #ses.gor { display:flex; }
+  #ses:hover, #ses:focus-within, #ses.acik { opacity:1; gap:10px; border-color:var(--acid); box-shadow:0 0 18px rgba(168,85,247,.55); }
+  #ses .ik { width:18px; text-align:center; font-size:15px; cursor:pointer; user-select:none; }
+  #ses .yz { color:var(--lav); text-align:right; }
+  #ses #sesBar, #ses .yz { max-width:0; opacity:0; overflow:hidden; transition:max-width .3s, opacity .2s; }
+  #ses:hover #sesBar, #ses:focus-within #sesBar, #ses.acik #sesBar { max-width:150px; opacity:1; }
+  #ses:hover .yz, #ses:focus-within .yz, #ses.acik .yz { max-width:30px; opacity:1; }
+  #sesBar { -webkit-appearance:none; appearance:none; width:clamp(90px,14vw,150px); height:4px; border-radius:4px; cursor:pointer;
+    background:linear-gradient(90deg, var(--acid) var(--p,50%), #3a2a52 var(--p,50%)); }
+  #sesBar::-webkit-slider-thumb { -webkit-appearance:none; width:14px; height:14px; border-radius:50%; background:var(--lav); box-shadow:0 0 10px var(--acid); }
+  #sesBar::-moz-range-thumb { width:14px; height:14px; border:0; border-radius:50%; background:var(--lav); box-shadow:0 0 10px var(--acid); }
+  .soc { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:0; border-top:1px solid #2a1d3d; border-bottom:1px solid #2a1d3d; }
+  .soc a { padding:22px clamp(16px,3vw,40px); text-decoration:none; font-size:13px; border-right:1px solid #2a1d3d; transition:background .2s,color .2s; }
+  .soc a:hover { background:var(--acid); color:#fff; }
+  .soc a small { display:block; color:var(--muted); }
+  section { padding:120px clamp(16px,5vw,64px); border-bottom:1px solid #2a1d3d; position:relative; }
+  .tag { color:var(--acid); font-size:13px; }
+  h2 { font-family:"Unbounded"; font-weight:900; text-transform:uppercase; font-size:clamp(52px,11vw,170px); line-height:.85; margin:12px 0 24px; letter-spacing:-.03em; }
+  h2 .o { color:transparent; -webkit-text-stroke:2px var(--fg); }
+  .lead { max-width:520px; color:var(--muted); font-size:14px; line-height:1.6; margin-bottom:48px; }
+  .strip { display:flex; gap:16px; overflow-x:auto; padding-bottom:12px; margin:0 calc(-1 * clamp(16px,5vw,64px)) 56px; padding-left:clamp(16px,5vw,64px); scrollbar-color:var(--acid) #1a1226; }
+  .duo { flex:0 0 clamp(240px,34vw,460px); aspect-ratio:4/5; position:relative; overflow:hidden; background:var(--acid); }
+  .duo img { width:100%; height:100%; object-fit:cover; filter:grayscale(1) contrast(1.3); mix-blend-mode:multiply; transition:transform .6s, mix-blend-mode .3s; }
+  .duo:hover img { transform:scale(1.06); mix-blend-mode:normal; filter:none; }
+  .duo span { position:absolute; left:12px; bottom:12px; background:#0c0812; color:var(--lav); font-size:11px; padding:4px 8px; }
+  .item { display:grid; grid-template-columns:60px 1fr auto; gap:16px; align-items:baseline; padding:22px 0; border-top:1px solid #2a1d3d; transition:padding .3s, color .3s; }
+  .item:last-child { border-bottom:1px solid #2a1d3d; }
+  .item:hover { padding-left:16px; color:var(--acid); }
+  .item .k { color:var(--muted); font-size:12px; }
+  .item .n { font-family:"Unbounded"; font-weight:800; font-size:clamp(20px,3.4vw,44px); text-transform:uppercase; }
+  .item .m { font-size:12px; color:var(--muted); text-align:right; }
+  .rv { opacity:0; transform:translateY(50px) skewY(3deg); transition:.9s cubic-bezier(.2,.8,.2,1); }
+  .rv.gor { opacity:1; transform:none; }
+  @media (max-width:700px) { .nav .lnk { display:none; } .item { grid-template-columns:36px 1fr; } .item .m { grid-column:2; text-align:left; } }
+</style>
+</head>
+<body>
+<div id="giris"><div><h1 id="girisAd"></h1><button id="girBtn">PLAY ▶</button><p>🎧 Sound on · DVRST — Close Eyes</p></div><div class="fx"><i class="orb o1"></i><i class="orb o2"></i><i class="orb o3"></i><div class="grid3d"></div><div class="scan"></div></div></div>
+<div id="ses"><span class="ik" id="sesIk">🔉</span><input type="range" id="sesBar" min="0" max="100" value="50" aria-label="Volume"><span class="yz" id="sesYz">50</span></div>
+<div class="hud"></div>
+<div id="app"></div>
+<script src="veri.js"></script>
+<script>
+const V = VERI;
+const rep = (t, n) => Array.from({length:n}, () => `<span>${t}</span>`).join("");
+let h = `<nav class="nav"><span>${V.ad}</span><span class="lnk">${V.bolumler.map(b => `<a href="#${b.id}">${b.kisa}</a>`).join("")}</span></nav>
+<header class="hero"><div class="bgvid" id="bgvid"><div id="yt"></div></div><div class="row">${rep(V.ad, 4)}</div>
+</header>
+<div class="soc">${V.sosyal.map(s => `<a href="${s.url}" target="_blank" rel="noopener"><small>${s.ad}</small>${s.kullanici} ↗</a>`).join("")}</div>`;
+V.bolumler.forEach((b, i) => {
+  const [a, ...r] = b.baslik.toUpperCase();
+  h += `<section id="${b.id}"><div class="tag rv">[ 0${i+1} / 0${V.bolumler.length} ]</div>
+  <h2 class="rv">${a}<span class="o">${r.join("")}</span></h2><p class="lead rv">${b.yazi}</p>
+  <div class="strip">${b.liste.map((x,k) => `<div class="duo rv"><img src="${gorsel(b,k,800,1000)}" alt="${x.ad}"><span>${x.ad}</span></div>`).join("")}</div>
+  ${b.liste.map((x,k) => `<div class="item rv"><span class="k">0${k+1}</span><span class="n" lang="en">${x.ad}</span><span class="m">${x.yil}<br>${x.not}</span></div>`).join("")}</section>`;
+});
+h += `<div class="soc">${V.sosyal.map(s => `<a href="${s.url}" target="_blank" rel="noopener"><small>${s.ad}</small>${s.kullanici} ↗</a>`).join("")}</div>`;
+document.getElementById("app").innerHTML = h;
+belirt(".rv");
+
+// Arka plan klibi: sessiz yüklenir; GİRİŞ tıklaması tarayıcının ses iznini verir.
+const VID = V.girisVideo, giris = document.getElementById("giris"), sesKutu = document.getElementById("ses"), sesBar = document.getElementById("sesBar");
+document.getElementById("girisAd").textContent = V.ad;
+let player, hazir = false, girdi = false;
+window.onYouTubeIframeAPIReady = () => {
+  player = new YT.Player("yt", {
+    videoId: VID,
+    playerVars: { autoplay: 1, mute: 1, controls: 0, loop: 1, playlist: VID, playsinline: 1, rel: 0, modestbranding: 1, iv_load_policy: 3, disablekb: 1, fs: 0 },
+    events: {
+      onReady: e => { hazir = true; e.target.mute(); e.target.playVideo(); if (girdi) baslat(); },
+      onStateChange: e => { if (e.data === YT.PlayerState.PLAYING) document.getElementById("bgvid").classList.add("on"); }
+    }
+  });
+};
+function baslat() {
+  if (!hazir) return;
+  player.seekTo(0); player.playVideo(); sesAyarla(sesBar.value);
+}
+// Giriş ekranı açıkken sayfa kaymaz; girişte her zaman en baştan başlar.
+if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+const kilit = on => document.documentElement.style.overflow = on ? "hidden" : "";
+scrollTo(0, 0); kilit(true);
+document.getElementById("girBtn").onclick = () => {
+  scrollTo(0, 0); kilit(false);
+  girdi = true; giris.classList.add("kapali"); sesKutu.classList.add("gor"); baslat();
+};
+// Ses barı: 0 = sessiz, 100 = en yüksek. Site yarı seste (50) başlar.
+function sesAyarla(v) {
+  v = +v;
+  sesBar.style.setProperty("--p", v + "%");
+  document.getElementById("sesYz").textContent = v;
+  document.getElementById("sesIk").textContent = v === 0 ? "🔇" : v < 50 ? "🔈" : v < 80 ? "🔉" : "🔊";
+  if (!hazir) return;
+  if (v === 0) player.mute(); else { player.unMute(); player.setVolume(v); }
+}
+sesBar.oninput = e => sesAyarla(e.target.value);
+// dokunmatik ekranlar için: ikona dokununca bar açılır/kapanır
+document.getElementById("sesIk").onclick = () => sesKutu.classList.toggle("acik");
+if (VID) { const s = document.createElement("script"); s.src = "https://www.youtube.com/iframe_api"; document.head.appendChild(s); }
+else { giris.classList.add("kapali"); kilit(false); }
+</script>
+</body>
+</html>
