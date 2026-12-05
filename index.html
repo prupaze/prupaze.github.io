@@ -109,12 +109,24 @@
   .kkapali a:hover { background:#53fc18; color:#0c0812; }
   .nav .kn i { display:none; width:7px; height:7px; border-radius:50%; background:#53fc18; margin-right:6px; vertical-align:middle; }
   .nav .kn.canli i { display:inline-block; }
+  /* yayın açıkken ses kontrolünün üstünde mini oynatıcı */
+  #mini { position:fixed; right:28px; bottom:84px; z-index:8; width:clamp(260px,30vw,400px); background:#0c0812; border:1px solid #53fc18; box-shadow:0 0 24px rgba(83,252,24,.35); display:none; }
+  #mini.gor { display:block; animation:miniGel .45s cubic-bezier(.2,.8,.2,1); }
+  @keyframes miniGel { from { opacity:0; transform:translateY(24px) scale(.96); } }
+  #mini .mb { display:flex; align-items:center; gap:8px; padding:6px 8px 6px 10px; font-size:11px; text-transform:uppercase; letter-spacing:.08em; }
+  #mini .mb i { width:8px; height:8px; border-radius:50%; background:#53fc18; animation:knabiz 1.4s infinite; flex:none; }
+  #mini .mb span { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #mini .mb a, #mini .mb button { color:var(--muted); background:none; border:0; font:inherit; cursor:pointer; text-decoration:none; padding:2px 4px; }
+  #mini .mb a:hover, #mini .mb button:hover { color:#53fc18; }
+  #mini .mv { position:relative; aspect-ratio:16/9; }
+  #mini iframe { position:absolute; inset:0; width:100%; height:100%; border:0; }
+  @media (max-width:700px) { #mini { right:12px; left:12px; width:auto; bottom:80px; } }
   @media (max-width:700px) { .nav .lnk { display:none; } .item { grid-template-columns:36px 1fr; } .item .m { grid-column:2; text-align:left; } }
 </style>
 </head>
 <body>
 <div id="giris"><div><h1 id="girisAd"></h1><button id="girBtn">PLAY ▶</button><p>🎧 Sound on · DVRST — Close Eyes</p></div><div class="fx"><i class="orb o1"></i><i class="orb o2"></i><i class="orb o3"></i><div class="grid3d"></div><div class="scan"></div></div></div>
-<div id="ses"><span class="ik" id="sesIk">🔉</span><input type="range" id="sesBar" min="0" max="100" value="50" aria-label="Volume"><span class="yz" id="sesYz">50</span></div>
+<div id="ses"><span class="ik" id="sesIk">🔉</span><input type="range" id="sesBar" min="0" max="100" value="50" autocomplete="off" aria-label="Volume"><span class="yz" id="sesYz">50</span></div>
 <div class="hud"></div>
 <div id="app"></div>
 <script src="veri.js"></script>
@@ -162,7 +174,8 @@ const kilit = on => document.documentElement.style.overflow = on ? "hidden" : ""
 scrollTo(0, 0); kilit(true);
 document.getElementById("girBtn").onclick = () => {
   scrollTo(0, 0); kilit(false);
-  girdi = true; giris.classList.add("kapali"); sesKutu.classList.add("gor"); baslat();
+  girdi = true; giris.classList.add("kapali"); sesKutu.classList.add("gor");
+  if (kickYayin) miniAc(); baslat();
 };
 // Ses barı: 0 = sessiz, 100 = en yüksek. Site yarı seste (50) başlar.
 function sesAyarla(v) {
@@ -171,19 +184,42 @@ function sesAyarla(v) {
   document.getElementById("sesYz").textContent = v;
   document.getElementById("sesIk").textContent = v === 0 ? "🔇" : v < 50 ? "🔈" : v < 80 ? "🔉" : "🔊";
   if (!hazir) return;
-  if (v === 0) player.mute(); else { player.unMute(); player.setVolume(v); }
+  if (v === 0 || miniAcik) player.mute(); else { player.unMute(); player.setVolume(v); }   // mini oynatıcı açıkken müzik susar
 }
+sesBar.value = 50; sesAyarla(50);   // tarayıcı eski değeri geri yüklemesin: her açılış orta seste
 sesBar.oninput = e => sesAyarla(e.target.value);
 // dokunmatik ekranlar için: ikona dokununca bar açılır/kapanır
 document.getElementById("sesIk").onclick = () => sesKutu.classList.toggle("acik");
 // Kick: kanal durumu dakikada bir sorgulanır; yalnız durum değişince ekran yeniden çizilir (oynatıcı sıfırlanmasın).
 const kickUrl = "https://kick.com/" + V.kick, esc = t => String(t ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-let kickSon = null;
+let kickSon = null, kickYayin = null, miniAcik = false, miniKapatildi = false;
+// Mini oynatıcı: giriş tıklamasıyla açılırsa tarayıcı sesli otomatik oynatmaya izin verir.
+const mini = document.createElement("div"); mini.id = "mini"; document.body.appendChild(mini);
+function miniAc() {
+  if (miniAcik || !kickYayin) return;
+  miniAcik = true;
+  mini.innerHTML = `<div class="mb"><i></i><span id="miniBaslik"></span><a href="${kickUrl}" target="_blank" rel="noopener" title="Open on Kick">↗</a><button id="miniKapat" title="Close" aria-label="Close stream">✕</button></div>
+    <div class="mv"><iframe src="https://player.kick.com/${encodeURIComponent(V.kick)}?autoplay=true&muted=false" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen title="Kick live stream"></iframe></div>`;
+  miniBaslikYaz(); mini.classList.add("gor");
+  document.getElementById("miniKapat").onclick = () => { miniKapatildi = true; miniKapat(); };
+  sesAyarla(sesBar.value); kickCiz();
+}
+function miniKapat() {
+  if (!miniAcik) return;
+  miniAcik = false; mini.classList.remove("gor"); mini.innerHTML = "";
+  sesAyarla(sesBar.value);   // müzik ses barındaki seviyeye döner
+  kickCiz();
+}
+function miniBaslikYaz() { const el = document.getElementById("miniBaslik"); if (el && kickYayin) el.textContent = "Live · " + (kickYayin.session_title || V.kick); }
 async function kickKontrol() {
   let kanal = null;
   try { const r = await fetch("https://kick.com/api/v2/channels/" + encodeURIComponent(V.kick), { cache: "no-store" }); if (r.ok) kanal = await r.json(); } catch (e) {}
   const yayin = kanal && kanal.livestream && kanal.livestream.is_live !== false ? kanal.livestream : null;
   const durum = yayin ? "canli" : kanal ? "kapali" : "bilinmiyor";
+  kickKanal = kanal; kickYayin = yayin; miniBaslikYaz();
+  if (yayin && kickSon !== "canli") miniKapatildi = false;   // yeni yayın: mini oynatıcı yeniden açılabilir
+  if (!yayin) miniKapat();
+  else if (girdi && !miniKapatildi) miniAc();
   const dEl = document.getElementById("kickDurum"), bEl = document.getElementById("kickBilgi"), ekran = document.getElementById("kickEkran");
   dEl.classList.toggle("canli", !!yayin); document.getElementById("kickNav").classList.toggle("canli", !!yayin);
   dEl.lastElementChild.textContent = yayin ? "Live on Kick" : kanal ? "Offline" : "Kick";
@@ -191,12 +227,21 @@ async function kickKontrol() {
     : kanal ? `${kanal.followers_count ?? 0} followers` : "";
   if (durum === kickSon) return;
   kickSon = durum;
-  if (yayin) { ekran.style.backgroundImage = ""; ekran.innerHTML = `<iframe src="https://player.kick.com/${encodeURIComponent(V.kick)}?autoplay=true&muted=true" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen title="Kick live stream"></iframe>`; return; }
-  const kapak = kanal && (kanal.offline_banner_image && kanal.offline_banner_image.src || kanal.banner_image && kanal.banner_image.url);
+  kickCiz();
+}
+let kickKanal = null;
+// Bölüm kartı: yayın tek yerde (mini oynatıcıda) oynar; kart yalnız durumu ve açma düğmesini gösterir.
+function kickCiz() {
+  const kanal = kickKanal, yayin = kickYayin, ekran = document.getElementById("kickEkran");
+  const kapak = yayin && yayin.thumbnail && yayin.thumbnail.url || kanal && (kanal.offline_banner_image && kanal.offline_banner_image.src || kanal.banner_image && kanal.banner_image.url);
   ekran.style.backgroundImage = kapak ? `url("${kapak}")` : "";
   const pp = kanal && kanal.user && kanal.user.profile_pic;
-  ekran.innerHTML = `<div class="kkapali"><div>${pp ? `<img src="${esc(pp)}" alt="${esc(V.kick)}">` : ""}<b>${kanal ? "OFFLINE" : "KICK"}</b>
-    <span class="kbilgi">${kanal ? "Not streaming right now. Follow to catch the next one." : "Watch the stream on Kick."}</span><br><a href="${kickUrl}" target="_blank" rel="noopener">kick.com/${esc(V.kick)} ↗</a></div></div>`;
+  const dugme = yayin ? (miniAcik ? `<a href="${kickUrl}" target="_blank" rel="noopener">Open on Kick ↗</a>` : `<a href="#" id="kickIzle">▶ Watch live</a>`)
+    : `<a href="${kickUrl}" target="_blank" rel="noopener">kick.com/${esc(V.kick)} ↗</a>`;
+  ekran.innerHTML = `<div class="kkapali"><div>${pp ? `<img src="${esc(pp)}" alt="${esc(V.kick)}"${yayin ? ' style="filter:none;border-color:#53fc18"' : ""}>` : ""}<b>${yayin ? "LIVE NOW" : kanal ? "OFFLINE" : "KICK"}</b>
+    <span class="kbilgi">${yayin ? (miniAcik ? "Playing in the mini player." : "The stream is on right now.") : kanal ? "Not streaming right now. Follow to catch the next one." : "Watch the stream on Kick."}</span><br>${dugme}</div></div>`;
+  const izle = document.getElementById("kickIzle");
+  if (izle) izle.onclick = e => { e.preventDefault(); miniKapatildi = false; miniAc(); kickCiz(); };
 }
 if (V.kick) { kickKontrol(); setInterval(kickKontrol, 60000); }
 if (VID) { const s = document.createElement("script"); s.src = "https://www.youtube.com/iframe_api"; document.head.appendChild(s); }
