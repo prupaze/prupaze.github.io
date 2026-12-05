@@ -8,7 +8,9 @@ window.VERI = {
   slogan: "Gamer first, everything else second. Games, anime, movies, series and music — scroll and get to know me.",
   tarih: "October 2026",
   girisVideo: "ao4RCon11eY",   // giriş ekranından sonra çalan YouTube klibi (DVRST — Close Eyes); boş bırakılırsa giriş ekranı çıkmaz
+  kick: "prupaze",   // Kick kanal adı: yayındaysa canlı yayın, değilse çevrimdışı kartı gösterilir; boş bırakılırsa bölüm çıkmaz
   sosyal: [
+    { ad: "Kick",      kullanici: "prupaze", url: "https://kick.com/prupaze" },
     { ad: "Instagram", kullanici: "@prupaze", url: "https://www.instagram.com/prupaze/" },
     { ad: "Steam",     kullanici: "prupaze", url: "https://steamcommunity.com/id/prupaze/" },
     { ad: "FACEIT",    kullanici: "-prupaze", url: "https://www.faceit.com/tr/players/-prupaze" },

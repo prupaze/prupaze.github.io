@@ -91,6 +91,24 @@
   .item .m { font-size:12px; color:var(--muted); text-align:right; }
   .rv { opacity:0; transform:translateY(50px) skewY(3deg); transition:.9s cubic-bezier(.2,.8,.2,1); }
   .rv.gor { opacity:1; transform:none; }
+  /* Kick: yayındaysa oynatıcı, değilse çevrimdışı kartı */
+  #kick { padding-top:80px; padding-bottom:80px; }
+  .kbas { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:24px; font-size:13px; }
+  .kdurum { display:inline-flex; align-items:center; gap:8px; padding:6px 12px; border:1px solid #2a1d3d; text-transform:uppercase; letter-spacing:.08em; font-size:12px; color:var(--muted); }
+  .kdurum i { width:9px; height:9px; border-radius:50%; background:#5b4d70; }
+  .kdurum.canli { color:#fff; border-color:#53fc18; background:rgba(83,252,24,.12); }
+  .kdurum.canli i { background:#53fc18; box-shadow:0 0 0 0 rgba(83,252,24,.8); animation:knabiz 1.4s infinite; }
+  @keyframes knabiz { 70% { box-shadow:0 0 0 10px rgba(83,252,24,0); } 100% { box-shadow:0 0 0 0 rgba(83,252,24,0); } }
+  .kbas .kbilgi { color:var(--muted); }
+  .kekran { position:relative; aspect-ratio:16/9; max-width:1100px; background:#120c1c center/cover no-repeat; border:1px solid #2a1d3d; overflow:hidden; }
+  .kekran iframe { position:absolute; inset:0; width:100%; height:100%; border:0; }
+  .kekran .kkapali { position:absolute; inset:0; display:grid; place-items:center; text-align:center; background:linear-gradient(180deg, rgba(12,8,18,.55), rgba(12,8,18,.88)); }
+  .kkapali img { width:84px; height:84px; border-radius:50%; border:2px solid var(--acid); object-fit:cover; display:block; margin:0 auto 14px; filter:grayscale(.6); }
+  .kkapali b { display:block; font-family:"Unbounded"; font-weight:900; font-size:clamp(26px,5vw,56px); letter-spacing:-.02em; margin-bottom:8px; }
+  .kkapali a { display:inline-block; margin-top:16px; padding:12px 22px; background:var(--acid); color:#fff; text-decoration:none; font-size:12px; text-transform:uppercase; letter-spacing:.08em; }
+  .kkapali a:hover { background:#53fc18; color:#0c0812; }
+  .nav .kn i { display:none; width:7px; height:7px; border-radius:50%; background:#53fc18; margin-right:6px; vertical-align:middle; }
+  .nav .kn.canli i { display:inline-block; }
   @media (max-width:700px) { .nav .lnk { display:none; } .item { grid-template-columns:36px 1fr; } .item .m { grid-column:2; text-align:left; } }
 </style>
 </head>
@@ -103,10 +121,12 @@
 <script>
 const V = VERI;
 const rep = (t, n) => Array.from({length:n}, () => `<span>${t}</span>`).join("");
-let h = `<nav class="nav"><span>${V.ad}</span><span class="lnk">${V.bolumler.map(b => `<a href="#${b.id}">${b.kisa}</a>`).join("")}</span></nav>
+let h = `<nav class="nav"><span>${V.ad}</span><span class="lnk">${V.kick ? `<a href="#kick" class="kn" id="kickNav"><i></i>Live</a>` : ""}${V.bolumler.map(b => `<a href="#${b.id}">${b.kisa}</a>`).join("")}</span></nav>
 <header class="hero"><div class="bgvid" id="bgvid"><div id="yt"></div></div><div class="row">${rep(V.ad, 4)}</div>
 </header>
 <div class="soc">${V.sosyal.map(s => `<a href="${s.url}" target="_blank" rel="noopener"><small>${s.ad}</small>${s.kullanici} ↗</a>`).join("")}</div>`;
+if (V.kick) h += `<section id="kick"><div class="kbas"><span class="kdurum" id="kickDurum"><i></i><span>Checking…</span></span><span class="kbilgi" id="kickBilgi"></span></div>
+  <div class="kekran" id="kickEkran"></div></section>`;
 V.bolumler.forEach((b, i) => {
   const [a, ...r] = b.baslik.toUpperCase();
   h += `<section id="${b.id}"><div class="tag rv">[ 0${i+1} / 0${V.bolumler.length} ]</div>
@@ -156,6 +176,29 @@ function sesAyarla(v) {
 sesBar.oninput = e => sesAyarla(e.target.value);
 // dokunmatik ekranlar için: ikona dokununca bar açılır/kapanır
 document.getElementById("sesIk").onclick = () => sesKutu.classList.toggle("acik");
+// Kick: kanal durumu dakikada bir sorgulanır; yalnız durum değişince ekran yeniden çizilir (oynatıcı sıfırlanmasın).
+const kickUrl = "https://kick.com/" + V.kick, esc = t => String(t ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+let kickSon = null;
+async function kickKontrol() {
+  let kanal = null;
+  try { const r = await fetch("https://kick.com/api/v2/channels/" + encodeURIComponent(V.kick), { cache: "no-store" }); if (r.ok) kanal = await r.json(); } catch (e) {}
+  const yayin = kanal && kanal.livestream && kanal.livestream.is_live !== false ? kanal.livestream : null;
+  const durum = yayin ? "canli" : kanal ? "kapali" : "bilinmiyor";
+  const dEl = document.getElementById("kickDurum"), bEl = document.getElementById("kickBilgi"), ekran = document.getElementById("kickEkran");
+  dEl.classList.toggle("canli", !!yayin); document.getElementById("kickNav").classList.toggle("canli", !!yayin);
+  dEl.lastElementChild.textContent = yayin ? "Live on Kick" : kanal ? "Offline" : "Kick";
+  bEl.innerHTML = yayin ? `${esc(yayin.session_title)}${yayin.categories && yayin.categories[0] ? " · " + esc(yayin.categories[0].name) : ""} · ${yayin.viewer_count ?? 0} watching`
+    : kanal ? `${kanal.followers_count ?? 0} followers` : "";
+  if (durum === kickSon) return;
+  kickSon = durum;
+  if (yayin) { ekran.style.backgroundImage = ""; ekran.innerHTML = `<iframe src="https://player.kick.com/${encodeURIComponent(V.kick)}?autoplay=true&muted=true" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen title="Kick live stream"></iframe>`; return; }
+  const kapak = kanal && (kanal.offline_banner_image && kanal.offline_banner_image.src || kanal.banner_image && kanal.banner_image.url);
+  ekran.style.backgroundImage = kapak ? `url("${kapak}")` : "";
+  const pp = kanal && kanal.user && kanal.user.profile_pic;
+  ekran.innerHTML = `<div class="kkapali"><div>${pp ? `<img src="${esc(pp)}" alt="${esc(V.kick)}">` : ""}<b>${kanal ? "OFFLINE" : "KICK"}</b>
+    <span class="kbilgi">${kanal ? "Not streaming right now. Follow to catch the next one." : "Watch the stream on Kick."}</span><br><a href="${kickUrl}" target="_blank" rel="noopener">kick.com/${esc(V.kick)} ↗</a></div></div>`;
+}
+if (V.kick) { kickKontrol(); setInterval(kickKontrol, 60000); }
 if (VID) { const s = document.createElement("script"); s.src = "https://www.youtube.com/iframe_api"; document.head.appendChild(s); }
 else { giris.classList.add("kapali"); kilit(false); }
 </script>
